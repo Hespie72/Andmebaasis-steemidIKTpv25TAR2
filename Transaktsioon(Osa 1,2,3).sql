@@ -106,19 +106,70 @@ select * from tblHoiusarve
 Create table tblLadu (
     ToodeId int PRIMARY KEY,
     Nimetus nvarchar(40),
-    KogusLaos int CHECK (KogusLaos >= 0),
+    KogusLaos int NOT NULL,
     Hind decimal(10,2)
 );
-
+ 
 Create table tblTellimus (
     TellimusId int PRIMARY KEY,
     ToodeId int,
     Kogus int,
     Staatus nvarchar(10)
 );
-
+ 
 Insert into tblLadu (ToodeId, Nimetus, KogusLaos, Hind)
 Values (1, 'Hiir', 20, 25.00), (2, 'Klaviatuur', 15, 60.00), (3, 'Monitor', 10, 220.00);
-
+ 
 Insert into tblTellimus (TellimusId, ToodeId, Kogus, Staatus)
 Values (101, 1, 2, 'Tasutud'), (102, 2, 1, 'Ootel'), (103, 3, 1, 'Tasutud');
+
+drop table tblLadu
+drop table tblTellimus
+
+CREATE PROCEDURE spKinnitaTellimus
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION
+            UPDATE tblTellimus
+            SET Staatus = 'Tasutud'
+            WHERE TellimusId = 102
+            UPDATE tblLadu
+            SET KogusLaos = KogusLaos - 1
+            WHERE ToodeId = 2
+        COMMIT TRANSACTION
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION
+        SELECT ERROR_MESSAGE()
+    END CATCH
+END
+
+EXEC spKinnitaTellimus
+select * from tblLadu
+select * from tblTellimus
+
+ALTER PROCEDURE spKinnitaTellimus
+AS
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION
+            UPDATE tblTellimus
+            SET Staatus = 'Ootel'
+            WHERE TellimusId = 102
+
+            UPDATE tblLadu
+            SET KogusLaos = NULL
+            WHERE ToodeId = 2
+        COMMIT TRANSACTION
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION
+        SELECT ERROR_MESSAGE()
+    END CATCH
+END
+
+EXEC spKinnitaTellimus
+
+SELECT * FROM tblLadu
+SELECT * FROM tblTellimus
